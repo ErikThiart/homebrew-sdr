@@ -12,11 +12,11 @@ class Msi2500Sdr < Formula
   head "https://github.com/ErikThiart/waveglass-core.git", branch: "main"
 
   bottle do
-    root_url "https://github.com/ErikThiart/waveglass-core/releases/download/v1.0.2"
-    rebuild 1
-    sha256 cellar: :any, arm64_tahoe:   "acb12bb370682a49cde1a7e55c96bbad36a4c497f12e2aaa434da6c81789696a"
-    sha256 cellar: :any, arm64_sequoia: "59ccba873322c9317e69100a0721c5bba0cfef49c29b7f28aaaac44bd0d2db8c"
-    sha256 cellar: :any, sequoia:       "73ec13774eaafc89d468c6fb237f4ef055a443ac88cc13496094ba8b74d93053"
+    root_url "https://github.com/ErikThiart/homebrew-sdr/releases/download/msi2500-sdr-1.0.2"
+    rebuild 2
+    sha256 cellar: :any, arm64_tahoe:   "b71bb56142704b6a347aff8d58218241170282c788b650117282881c034b5996"
+    sha256 cellar: :any, arm64_sequoia: "8aa24b4a3fb185a3250f99a027b67f40a9914ba499db50fc576f8071f12137a2"
+    sha256 cellar: :any, sequoia:       "02c7450a7f571316ec396a857c571c371544969b247691fce43b5b69e86a14a7"
   end
 
   depends_on "pkg-config" => [:build, :test]
