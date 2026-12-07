@@ -84,6 +84,8 @@ jobs:
       - name: Build, test and bottle
         run: |
           brew tap erikthiart/sdr "$GITHUB_WORKSPACE"
+          # newer brew refuses formulae from taps it has not been told to trust
+          brew trust erikthiart/sdr 2>/dev/null || true
           cp new/msi2500-sdr.rb "$(brew --repository erikthiart/sdr)/Formula/"
           brew install --build-bottle $FORMULA
           brew test $FORMULA
@@ -130,6 +132,8 @@ jobs:
       - name: Write the bottle lines into the formula
         run: |
           brew tap erikthiart/sdr "$GITHUB_WORKSPACE"
+          # newer brew refuses formulae from taps it has not been told to trust
+          brew trust erikthiart/sdr 2>/dev/null || true
           tap=$(brew --repository erikthiart/sdr)
           cp new/msi2500-sdr.rb "$tap/Formula/"
           brew bottle --merge --write --no-commit bottles/*.json
