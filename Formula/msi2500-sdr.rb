@@ -11,6 +11,14 @@ class Msi2500Sdr < Formula
   license "MIT"
   head "https://github.com/ErikThiart/waveglass-core.git", branch: "main"
 
+  bottle do
+    root_url "https://github.com/ErikThiart/waveglass-core/releases/download/v1.0.2"
+    rebuild 1
+    sha256 cellar: :any, arm64_tahoe:   "acb12bb370682a49cde1a7e55c96bbad36a4c497f12e2aaa434da6c81789696a"
+    sha256 cellar: :any, arm64_sequoia: "59ccba873322c9317e69100a0721c5bba0cfef49c29b7f28aaaac44bd0d2db8c"
+    sha256 cellar: :any, sequoia:       "73ec13774eaafc89d468c6fb237f4ef055a443ac88cc13496094ba8b74d93053"
+  end
+
   depends_on "pkg-config" => [:build, :test]
   depends_on "libusb"
 
