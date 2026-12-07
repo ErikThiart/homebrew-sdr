@@ -1,0 +1,144 @@
+# Keeps Formula/msi2500-sdr.rb on the newest Waveglass Core release. Every day it looks for
+# a new release; when there is one it points the formula at it, builds bottles for macOS 15
+# (Apple Silicon and Intel) and macOS 26, attaches them to a release here, and commits the
+# formula. Run it by hand with "force" to rebuild the bottles for the current version.
+name: Follow Waveglass Core releases
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Rebuild the bottles even if the formula is current
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bump
+  cancel-in-progress: false
+
+env:
+  FORMULA: erikthiart/sdr/msi2500-sdr
+
+jobs:
+  check:
+    name: New Core release?
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Keep this daily check from being switched off after 60 quiet days
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/bump.yml/enable"
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          f=Formula/msi2500-sdr.rb
+          tag=$(gh api repos/ErikThiart/waveglass-core/releases/latest --jq .tag_name)
+          have=$(sed -n 's|^  url ".*/refs/tags/\(v[^"]*\)\.tar\.gz"$|\1|p' $f)
+          echo "Newest Core release: $tag. Formula: $have."
+          [ "$tag" != "$have" ] || [ "$FORCE" = true ] || exit 0
+          url="https://github.com/ErikThiart/waveglass-core/archive/refs/tags/$tag.tar.gz"
+          sha=$(curl -fsSL "$url" | sha256sum | cut -d' ' -f1)
+          sed -i -e "s|^  url \".*\"|  url \"$url\"|" -e "s|^  sha256 \".*\"|  sha256 \"$sha\"|" $f
+          # the bottles are for the old version: drop the block (and the blank line after it)
+          awk '/^  bottle do$/ {s=1} s==1 {if (/^  end$/) s=2; next} s==2 {s=0; if (/^$/) next} {print}' $f > f.new
+          mv f.new $f
+          git diff
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+      - if: steps.check.outputs.version
+        uses: actions/upload-artifact@v5
+        with:
+          name: formula
+          path: Formula/msi2500-sdr.rb
+
+  bottle:
+    name: Bottle (${{ matrix.os }})
+    needs: check
+    if: needs.check.outputs.version
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: true
+      matrix:
+        os: [macos-15, macos-15-intel, macos-26]
+    env:
+      HOMEBREW_NO_INSTALL_FROM_API: 1
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      V: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: formula
+          path: new
+      - name: Build, test and bottle
+        run: |
+          brew tap erikthiart/sdr "$GITHUB_WORKSPACE"
+          cp new/msi2500-sdr.rb "$(brew --repository erikthiart/sdr)/Formula/"
+          brew install --build-bottle $FORMULA
+          brew test $FORMULA
+          brew bottle --json --root-url "https://github.com/ErikThiart/homebrew-sdr/releases/download/msi2500-sdr-$V" $FORMULA
+          # brew writes name--version.tag.bottle.tar.gz; the download URL has a single dash
+          for f in *--*.tar.gz; do mv "$f" "${f/--/-}"; done
+          ls -la *.bottle.*
+      - uses: actions/upload-artifact@v5
+        with:
+          name: bottle-${{ matrix.os }}
+          path: '*.bottle.*'
+
+  publish:
+    name: Release the bottles and commit the formula
+    needs: [check, bottle]
+    runs-on: macos-15
+    permissions:
+      contents: write
+    env:
+      HOMEBREW_NO_INSTALL_FROM_API: 1
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      V: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: formula
+          path: new
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: bottle-*
+          merge-multiple: true
+          path: bottles
+      - name: Release the bottles
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "msi2500-sdr-$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "msi2500-sdr-$V" bottles/*.tar.gz --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "msi2500-sdr-$V" bottles/*.tar.gz --repo "$GITHUB_REPOSITORY" \
+              --title "msi2500-sdr $V" --notes "Homebrew bottles for Waveglass Core $V."
+          fi
+      - name: Write the bottle lines into the formula
+        run: |
+          brew tap erikthiart/sdr "$GITHUB_WORKSPACE"
+          tap=$(brew --repository erikthiart/sdr)
+          cp new/msi2500-sdr.rb "$tap/Formula/"
+          brew bottle --merge --write --no-commit bottles/*.json
+          cp "$tap/Formula/msi2500-sdr.rb" Formula/
+          git diff
+          ruby -c Formula/msi2500-sdr.rb
+      - name: Commit
+        run: |
+          git config user.name "Erik Thiart"
+          git config user.email "9626641+ErikThiart@users.noreply.github.com"
+          git commit -qam "msi2500-sdr $V"
+          git push origin HEAD:main
