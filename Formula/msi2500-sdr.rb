@@ -6,17 +6,16 @@
 class Msi2500Sdr < Formula
   desc "Waveglass Core: driver for Mirics MSi2500/MSi001 USB SDR receivers"
   homepage "https://github.com/ErikThiart/waveglass-core"
-  url "https://github.com/ErikThiart/waveglass-core/archive/refs/tags/v1.0.2.tar.gz"
-  sha256 "0431729d73073aab88d03272e1632e81a0b412cfaeb7d92a4607c5b8fda53f72"
+  url "https://github.com/ErikThiart/waveglass-core/archive/refs/tags/v1.0.3.tar.gz"
+  sha256 "42a8072a4233efcbeae1dab457dd4c0334afeb84071ae56e7891b4131f7e7874"
   license "MIT"
   head "https://github.com/ErikThiart/waveglass-core.git", branch: "main"
 
   bottle do
-    root_url "https://github.com/ErikThiart/homebrew-sdr/releases/download/msi2500-sdr-1.0.2"
-    rebuild 2
-    sha256 cellar: :any, arm64_tahoe:   "b71bb56142704b6a347aff8d58218241170282c788b650117282881c034b5996"
-    sha256 cellar: :any, arm64_sequoia: "8aa24b4a3fb185a3250f99a027b67f40a9914ba499db50fc576f8071f12137a2"
-    sha256 cellar: :any, sequoia:       "02c7450a7f571316ec396a857c571c371544969b247691fce43b5b69e86a14a7"
+    root_url "https://github.com/ErikThiart/homebrew-sdr/releases/download/msi2500-sdr-1.0.3"
+    sha256 cellar: :any, arm64_tahoe:   "8c499dd4393ad9124cdb966d5e03026c191d3c0435e526dc68672532337ba5c0"
+    sha256 cellar: :any, arm64_sequoia: "bd51423dfb7357b56b29547ee4f6a51fe46b52632b6c1dbe443fd64766ac72d9"
+    sha256 cellar: :any, sequoia:       "7b22f135cf62717e91e7752ef031228d7e804f62f1feb9af32cc9d1a66b1506b"
   end
 
   depends_on "pkg-config" => [:build, :test]
